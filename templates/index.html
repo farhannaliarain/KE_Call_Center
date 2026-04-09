@@ -1,0 +1,1165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>K-Electric AI Call Center</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    /* ─── Design System ─────────────────────────────────── */
+    :root {
+      --ke-red: #e8001d;
+      --ke-dark: #0a0a0a;
+      --ke-panel: #111214;
+      --ke-border: #1e2024;
+      --ke-muted: #2a2d33;
+      --ke-text: #e8e9ec;
+      --ke-sub: #6b7280;
+      --ke-green: #10d98a;
+      --ke-yellow: #f5a623;
+      --ke-blue: #3b82f6;
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--ke-dark);
+      color: var(--ke-text);
+      font-family: 'DM Sans', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ─── Background Grid ───────────────────────────────── */
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background-image:
+        linear-gradient(rgba(232,0,29,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(232,0,29,0.03) 1px, transparent 1px);
+      background-size: 60px 60px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ─── Layout ────────────────────────────────────────── */
+    .app {
+      position: relative;
+      z-index: 1;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 32px 24px;
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      grid-template-rows: auto 1fr;
+      gap: 20px;
+      min-height: 100vh;
+    }
+
+    /* ─── Header ────────────────────────────────────────── */
+    .header {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--ke-border);
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .logo-mark {
+      width: 44px; height: 44px;
+      background: var(--ke-red);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 18px;
+      color: white;
+      letter-spacing: -1px;
+      box-shadow: 0 0 24px rgba(232,0,29,0.4);
+    }
+
+    .logo-text h1 {
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 18px;
+      color: var(--ke-text);
+      line-height: 1;
+    }
+
+    .logo-text p {
+      font-size: 11px;
+      color: var(--ke-sub);
+      margin-top: 2px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    .header-status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--ke-sub);
+    }
+
+    .status-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--ke-muted);
+      transition: all 0.3s;
+    }
+    .status-dot.connected { background: var(--ke-green); box-shadow: 0 0 8px var(--ke-green); }
+    .status-dot.error     { background: var(--ke-red); }
+    .status-dot.thinking  { background: var(--ke-yellow); animation: pulse 1s infinite; }
+
+    @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:0.4; } }
+
+    /* ─── Left Panel ────────────────────────────────────── */
+    .left-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--ke-panel);
+      border: 1px solid var(--ke-border);
+      border-radius: var(--radius);
+      padding: 20px;
+    }
+
+    .card-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--ke-sub);
+      margin-bottom: 16px;
+    }
+
+    /* ─── Avatar / Call Button ──────────────────────────── */
+    .avatar-section {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+      padding: 24px 20px;
+    }
+
+    .avatar-ring {
+      position: relative;
+      width: 120px; height: 120px;
+    }
+
+    .avatar-ring svg {
+      position: absolute;
+      inset: 0;
+      width: 100%; height: 100%;
+      transform: rotate(-90deg);
+      opacity: 0;
+      transition: opacity 0.4s;
+    }
+
+    .avatar-ring.speaking svg { opacity: 1; }
+
+    .avatar-ring circle.bg {
+      fill: none;
+      stroke: var(--ke-muted);
+      stroke-width: 2;
+    }
+
+    .avatar-ring circle.progress {
+      fill: none;
+      stroke: var(--ke-red);
+      stroke-width: 2;
+      stroke-dasharray: 314;
+      stroke-dashoffset: 314;
+      stroke-linecap: round;
+      animation: none;
+    }
+
+    .avatar-ring.speaking circle.progress {
+      animation: audioRing 1.5s ease-in-out infinite alternate;
+    }
+
+    @keyframes audioRing {
+      0%   { stroke-dashoffset: 314; }
+      100% { stroke-dashoffset: 40; }
+    }
+
+    .avatar-inner {
+      position: absolute;
+      inset: 10px;
+      background: linear-gradient(135deg, #1a1c22, #0f1014);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 40px;
+      border: 1px solid var(--ke-border);
+    }
+
+    .agent-name {
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 20px;
+      color: var(--ke-text);
+    }
+
+    .agent-role {
+      font-size: 12px;
+      color: var(--ke-sub);
+      margin-top: -8px;
+    }
+
+    /* ─── Call Button ───────────────────────────────────── */
+    .call-btn {
+      width: 100%;
+      padding: 14px;
+      border-radius: 10px;
+      border: none;
+      cursor: pointer;
+      font-family: 'Syne', sans-serif;
+      font-weight: 600;
+      font-size: 15px;
+      letter-spacing: 0.3px;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .call-btn.start {
+      background: var(--ke-red);
+      color: white;
+      box-shadow: 0 4px 20px rgba(232,0,29,0.35);
+    }
+
+    .call-btn.start:hover {
+      background: #ff0d27;
+      box-shadow: 0 4px 28px rgba(232,0,29,0.5);
+      transform: translateY(-1px);
+    }
+
+    .call-btn.end {
+      background: var(--ke-muted);
+      color: #ff4444;
+      border: 1px solid rgba(255,68,68,0.3);
+    }
+
+    .call-btn.end:hover {
+      background: rgba(255,68,68,0.1);
+    }
+
+    .call-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* ─── Waveform ──────────────────────────────────────── */
+    .waveform-container {
+      height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+    }
+
+    .wave-bar {
+      width: 3px;
+      background: var(--ke-muted);
+      border-radius: 2px;
+      height: 4px;
+      transition: height 0.1s, background 0.2s;
+    }
+
+    .wave-bar.active {
+      background: var(--ke-red);
+    }
+
+    /* ─── Quick Actions ─────────────────────────────────── */
+    .quick-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .quick-btn {
+      background: var(--ke-muted);
+      border: 1px solid var(--ke-border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      color: var(--ke-text);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 13px;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.15s;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .quick-btn:hover {
+      background: rgba(232,0,29,0.08);
+      border-color: rgba(232,0,29,0.3);
+      color: white;
+    }
+
+    .quick-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .quick-btn span.icon { font-size: 16px; }
+
+    /* ─── KB Stats ──────────────────────────────────────── */
+    .kb-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .stat-item {
+      background: var(--ke-muted);
+      border-radius: 8px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .stat-value {
+      font-family: 'Syne', sans-serif;
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--ke-red);
+    }
+
+    .stat-label {
+      font-size: 10px;
+      color: var(--ke-sub);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-top: 2px;
+    }
+
+    /* ─── Right Panel (Transcript) ──────────────────────── */
+    .right-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .transcript-card {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: var(--ke-panel);
+      border: 1px solid var(--ke-border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .transcript-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--ke-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .transcript-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-height: 400px;
+      max-height: 500px;
+    }
+
+    .transcript-body::-webkit-scrollbar { width: 4px; }
+    .transcript-body::-webkit-scrollbar-track { background: transparent; }
+    .transcript-body::-webkit-scrollbar-thumb { background: var(--ke-border); border-radius: 4px; }
+
+    /* ─── Messages ──────────────────────────────────────── */
+    .empty-state {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: var(--ke-sub);
+      text-align: center;
+      gap: 12px;
+    }
+
+    .empty-state .icon { font-size: 40px; opacity: 0.4; }
+    .empty-state p { font-size: 14px; }
+
+    .message {
+      display: flex;
+      gap: 12px;
+      animation: fadeIn 0.3s ease;
+    }
+
+    @keyframes fadeIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
+
+    .message.user { flex-direction: row-reverse; }
+
+    .message-avatar {
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px;
+    }
+
+    .message.agent .message-avatar {
+      background: rgba(232,0,29,0.15);
+      border: 1px solid rgba(232,0,29,0.3);
+    }
+
+    .message.user .message-avatar {
+      background: var(--ke-muted);
+      border: 1px solid var(--ke-border);
+    }
+
+    .message-bubble {
+      max-width: 75%;
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .message.agent .message-bubble {
+      background: rgba(232,0,29,0.08);
+      border: 1px solid rgba(232,0,29,0.15);
+      color: var(--ke-text);
+      border-top-left-radius: 4px;
+    }
+
+    .message.user .message-bubble {
+      background: var(--ke-muted);
+      border: 1px solid var(--ke-border);
+      color: var(--ke-text);
+      border-top-right-radius: 4px;
+      text-align: right;
+    }
+
+    .message-time {
+      font-size: 10px;
+      color: var(--ke-sub);
+      margin-top: 4px;
+    }
+
+    /* ─── Tool Call Badge ───────────────────────────────── */
+    .tool-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(59,130,246,0.12);
+      border: 1px solid rgba(59,130,246,0.25);
+      color: #7eb3ff;
+      border-radius: 20px;
+      padding: 4px 12px;
+      font-size: 11px;
+      font-family: 'Syne', sans-serif;
+      letter-spacing: 0.5px;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .tool-badge .spinner {
+      width: 8px; height: 8px;
+      border: 1.5px solid rgba(59,130,246,0.3);
+      border-top-color: #3b82f6;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ─── Event Log ─────────────────────────────────────── */
+    .event-log {
+      background: var(--ke-panel);
+      border: 1px solid var(--ke-border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .event-log-header {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--ke-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .event-log-body {
+      padding: 12px 16px;
+      max-height: 140px;
+      overflow-y: auto;
+      font-family: 'DM Mono', 'Fira Code', monospace;
+      font-size: 11px;
+      color: var(--ke-sub);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .event-log-body::-webkit-scrollbar { width: 3px; }
+    .event-log-body::-webkit-scrollbar-thumb { background: var(--ke-border); }
+
+    .log-entry {
+      display: flex;
+      gap: 8px;
+      animation: fadeIn 0.15s ease;
+    }
+
+    .log-entry .log-time { color: var(--ke-muted); flex-shrink: 0; }
+    .log-entry.info  .log-msg { color: var(--ke-sub); }
+    .log-entry.success .log-msg { color: var(--ke-green); }
+    .log-entry.warn  .log-msg { color: var(--ke-yellow); }
+    .log-entry.error .log-msg { color: var(--ke-red); }
+    .log-entry.tool  .log-msg { color: var(--ke-blue); }
+
+    /* ─── Badge ─────────────────────────────────────────── */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 20px;
+      font-size: 10px;
+      font-family: 'Syne', sans-serif;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    .badge.live {
+      background: rgba(16,217,138,0.12);
+      color: var(--ke-green);
+      border: 1px solid rgba(16,217,138,0.25);
+    }
+
+    .badge.idle {
+      background: var(--ke-muted);
+      color: var(--ke-sub);
+    }
+
+    /* ─── Clear Button ──────────────────────────────────── */
+    .clear-btn {
+      background: none;
+      border: none;
+      color: var(--ke-sub);
+      cursor: pointer;
+      font-size: 11px;
+      padding: 4px 8px;
+      border-radius: 4px;
+      transition: color 0.15s;
+    }
+
+    .clear-btn:hover { color: var(--ke-text); }
+
+    /* ─── Responsive ────────────────────────────────────── */
+    @media (max-width: 768px) {
+      .app {
+        grid-template-columns: 1fr;
+        padding: 16px;
+      }
+      .header { flex-direction: column; gap: 12px; align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- ─── Header ──────────────────────────────────────────── -->
+  <header class="header">
+    <div class="logo">
+      <div class="logo-mark">KE</div>
+      <div class="logo-text">
+        <h1>K-Electric</h1>
+        <p>AI Call Center &nbsp;·&nbsp; Powered by GPT-4o Realtime</p>
+      </div>
+    </div>
+    <div class="header-status">
+      <div class="status-dot" id="statusDot"></div>
+      <span id="statusText">Disconnected</span>
+    </div>
+  </header>
+
+  <!-- ─── Left Panel ───────────────────────────────────────── -->
+  <aside class="left-panel">
+
+    <!-- Agent card -->
+    <div class="card avatar-section">
+      <div class="avatar-ring" id="avatarRing">
+        <svg viewBox="0 0 120 120">
+          <circle class="bg"       cx="60" cy="60" r="50"/>
+          <circle class="progress" cx="60" cy="60" r="50"/>
+        </svg>
+        <div class="avatar-inner">⚡</div>
+      </div>
+      <div class="agent-name">Zara</div>
+      <div class="agent-role">K-Electric AI Agent</div>
+
+      <div class="waveform-container" id="waveform">
+        <!-- bars injected by JS -->
+      </div>
+
+      <button class="call-btn start" id="callBtn" onclick="toggleCall()">
+        <span>📞</span> Start Call
+      </button>
+    </div>
+
+    <!-- Quick topics -->
+    <div class="card">
+      <div class="card-title">Quick Topics</div>
+      <div class="quick-actions">
+        <button class="quick-btn" disabled id="q1" onclick="sendQuickMessage('I want to pay my electricity bill')">
+          <span class="icon">💳</span> Pay Bill
+        </button>
+        <button class="quick-btn" disabled id="q2" onclick="sendQuickMessage('I want to apply for a new connection')">
+          <span class="icon">🔌</span> New Connection
+        </button>
+        <button class="quick-btn" disabled id="q3" onclick="sendQuickMessage('What is the load shedding schedule for my area?')">
+          <span class="icon">🌙</span> Load Shedding
+        </button>
+        <button class="quick-btn" disabled id="q4" onclick="sendQuickMessage('I want to register a complaint about my meter')">
+          <span class="icon">📊</span> Meter Issue
+        </button>
+        <button class="quick-btn" disabled id="q5" onclick="sendQuickMessage('I want to apply for solar net metering')">
+          <span class="icon">☀️</span> Solar / Net Metering
+        </button>
+        <button class="quick-btn" disabled id="q6" onclick="sendQuickMessage('There is a power outage in my area')">
+          <span class="icon">🔴</span> Report Outage
+        </button>
+      </div>
+    </div>
+
+    <!-- KB Stats -->
+    <div class="card">
+      <div class="card-title">Knowledge Base</div>
+      <div class="kb-stats">
+        <div class="stat-item">
+          <div class="stat-value" id="kbVectors">—</div>
+          <div class="stat-label">Vectors</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-value" id="kbDim">—</div>
+          <div class="stat-label">Dimension</div>
+        </div>
+      </div>
+    </div>
+
+  </aside>
+
+  <!-- ─── Right Panel ──────────────────────────────────────── -->
+  <main class="right-panel">
+
+    <!-- Transcript -->
+    <div class="transcript-card">
+      <div class="transcript-header">
+        <div class="card-title" style="margin:0">Live Transcript</div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span class="badge idle" id="callBadge">Idle</span>
+          <button class="clear-btn" onclick="clearTranscript()">Clear</button>
+        </div>
+      </div>
+      <div class="transcript-body" id="transcriptBody">
+        <div class="empty-state" id="emptyState">
+          <div class="icon">🎙️</div>
+          <p>Click <strong>Start Call</strong> to connect to Zara,<br/>your K-Electric AI representative.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Event Log -->
+    <div class="event-log">
+      <div class="event-log-header">
+        <div class="card-title" style="margin:0">System Log</div>
+        <button class="clear-btn" onclick="clearLog()">Clear</button>
+      </div>
+      <div class="event-log-body" id="eventLog">
+        <div class="log-entry info">
+          <span class="log-time">--:--:--</span>
+          <span class="log-msg">K-Electric AI Call Center initialized</span>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+/* ─── State ──────────────────────────────────────────── */
+let ws = null;
+let audioCtx = null;
+let mediaStream = null;
+let mediaProcessor = null;
+let isConnected = false;
+let agentSpeaking = false;
+let audioQueue = [];
+let isPlayingAudio = false;
+
+const SAMPLE_RATE = 24000;
+const WS_URL = `ws://${location.host}/ws/call`;
+
+/* ─── Waveform Setup ─────────────────────────────────── */
+const waveformEl = document.getElementById('waveform');
+const BAR_COUNT = 20;
+for (let i = 0; i < BAR_COUNT; i++) {
+  const bar = document.createElement('div');
+  bar.className = 'wave-bar';
+  bar.style.height = '4px';
+  waveformEl.appendChild(bar);
+}
+
+function animateWaveform(levels) {
+  const bars = waveformEl.querySelectorAll('.wave-bar');
+  bars.forEach((bar, i) => {
+    const level = levels ? levels[i] || 0 : 0;
+    const h = Math.max(4, level * 36 + 4);
+    bar.style.height = h + 'px';
+    bar.classList.toggle('active', level > 0.1);
+  });
+}
+
+/* ─── UI Helpers ─────────────────────────────────────── */
+function setStatus(state, text) {
+  const dot = document.getElementById('statusDot');
+  const txt = document.getElementById('statusText');
+  dot.className = 'status-dot ' + state;
+  txt.textContent = text;
+}
+
+function setCallBadge(state) {
+  const badge = document.getElementById('callBadge');
+  badge.className = 'badge ' + (state === 'live' ? 'live' : 'idle');
+  badge.textContent = state === 'live' ? '● Live' : 'Idle';
+}
+
+function setQuickBtns(enabled) {
+  ['q1','q2','q3','q4','q5','q6'].forEach(id => {
+    document.getElementById(id).disabled = !enabled;
+  });
+}
+
+function log(msg, type = 'info') {
+  const el = document.getElementById('eventLog');
+  const entry = document.createElement('div');
+  entry.className = 'log-entry ' + type;
+  const now = new Date();
+  const time = now.toTimeString().slice(0,8);
+  entry.innerHTML = `<span class="log-time">${time}</span><span class="log-msg">${msg}</span>`;
+  el.appendChild(entry);
+  el.scrollTop = el.scrollHeight;
+}
+
+function clearLog() {
+  document.getElementById('eventLog').innerHTML = '';
+}
+
+function clearTranscript() {
+  const body = document.getElementById('transcriptBody');
+  body.innerHTML = '';
+  if (!isConnected) {
+    body.innerHTML = `<div class="empty-state" id="emptyState">
+      <div class="icon">🎙️</div>
+      <p>Click <strong>Start Call</strong> to connect to Zara,<br/>your K-Electric AI representative.</p>
+    </div>`;
+  }
+}
+
+function removeEmptyState() {
+  const es = document.getElementById('emptyState');
+  if (es) es.remove();
+}
+
+function addMessage(role, text) {
+  removeEmptyState();
+  const body = document.getElementById('transcriptBody');
+  const isAgent = role === 'agent';
+  const div = document.createElement('div');
+  div.className = 'message ' + (isAgent ? 'agent' : 'user');
+  const now = new Date().toLocaleTimeString();
+  div.innerHTML = `
+    <div class="message-avatar">${isAgent ? '⚡' : '👤'}</div>
+    <div>
+      <div class="message-bubble">${text}</div>
+      <div class="message-time">${now}</div>
+    </div>`;
+  body.appendChild(div);
+  body.scrollTop = body.scrollHeight;
+  return div;
+}
+
+function showToolBadge(toolName) {
+  removeEmptyState();
+  const body = document.getElementById('transcriptBody');
+  const badge = document.createElement('div');
+  badge.className = 'tool-badge';
+  badge.id = 'toolBadge';
+  badge.innerHTML = `<div class="spinner"></div> Searching KE knowledge base…`;
+  body.appendChild(badge);
+  body.scrollTop = body.scrollHeight;
+}
+
+function removeToolBadge() {
+  const b = document.getElementById('toolBadge');
+  if (b) b.remove();
+}
+
+/* ─── KB Stats ───────────────────────────────────────── */
+async function loadKbStats() {
+  try {
+    const res = await fetch('/api/kb-stats');
+    const data = await res.json();
+    if (data.total_vectors !== undefined) {
+      document.getElementById('kbVectors').textContent = data.total_vectors.toLocaleString();
+      document.getElementById('kbDim').textContent = data.dimension || '1536';
+    }
+  } catch(e) {
+    document.getElementById('kbVectors').textContent = '—';
+  }
+}
+loadKbStats();
+
+/* ─── Audio Playback (queued scheduler) ──────────────── */
+// OpenAI Realtime API always outputs PCM16 @ 24kHz mono.
+// We must create the AudioContext at exactly 24kHz, then
+// schedule each chunk back-to-back using the Web Audio clock
+// so chunks never overlap and never leave gaps.
+
+let nextPlayTime = 0;   // next available slot on the audio timeline
+
+function ensureAudioContext() {
+  if (!audioCtx) {
+    // Force 24 kHz — this is the ONLY correct rate for OpenAI output
+    audioCtx = new AudioContext({ sampleRate: SAMPLE_RATE });
+    nextPlayTime = audioCtx.currentTime;
+  }
+  // Resume if suspended (browser autoplay policy)
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+function base64ToPcm16(b64) {
+  const binary = atob(b64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  // PCM16 little-endian → Int16Array → Float32Array
+  const int16 = new Int16Array(bytes.buffer);
+  const float32 = new Float32Array(int16.length);
+  for (let i = 0; i < int16.length; i++) float32[i] = int16[i] / 32768.0;
+  return float32;
+}
+
+function scheduleAudioChunk(b64Audio) {
+  ensureAudioContext();
+
+  const samples = base64ToPcm16(b64Audio);
+  if (samples.length === 0) return;
+
+  // Build AudioBuffer at the native 24 kHz rate
+  const buffer = audioCtx.createBuffer(1, samples.length, SAMPLE_RATE);
+  buffer.getChannelData(0).set(samples);
+
+  const source = audioCtx.createBufferSource();
+  source.buffer = buffer;
+  source.connect(audioCtx.destination);
+
+  // If we've fallen behind real time, catch up
+  const now = audioCtx.currentTime;
+  if (nextPlayTime < now) nextPlayTime = now + 0.02; // 20ms lookahead
+
+  source.start(nextPlayTime);
+  nextPlayTime += buffer.duration; // advance clock by exact chunk length
+
+  // Waveform animation (fires when chunk starts playing)
+  const startAt = nextPlayTime - buffer.duration;
+  const delay = Math.max(0, (startAt - audioCtx.currentTime) * 1000);
+  setTimeout(() => {
+    const levels = Array.from({length: BAR_COUNT}, (_, i) => {
+      const idx = Math.floor(i * samples.length / BAR_COUNT);
+      return Math.abs(samples[idx]);
+    });
+    animateWaveform(levels);
+    document.getElementById('avatarRing').classList.add('speaking');
+  }, delay);
+}
+
+function resetAudioScheduler() {
+  nextPlayTime = audioCtx ? audioCtx.currentTime : 0;
+}
+
+function flushAudio() {
+  // Hard-stop all scheduled audio by closing and recreating AudioContext.
+  // This instantly kills every pending BufferSource node.
+  // We then immediately reconnect the microphone to the new context.
+  if (audioCtx) {
+    try { audioCtx.close(); } catch(e) {}
+    audioCtx = null;
+  }
+  nextPlayTime = 0;
+  audioCtx = new AudioContext({ sampleRate: SAMPLE_RATE });
+  nextPlayTime = audioCtx.currentTime;
+
+  // Reconnect mic to the new AudioContext if a stream is active
+  if (mediaStream) {
+    if (mediaProcessor) { try { mediaProcessor.disconnect(); } catch(e) {} mediaProcessor = null; }
+    const source = audioCtx.createMediaStreamSource(mediaStream);
+    mediaProcessor = audioCtx.createScriptProcessor(4096, 1, 1);
+    source.connect(mediaProcessor);
+    mediaProcessor.connect(audioCtx.destination);
+    mediaProcessor.onaudioprocess = micAudioProcess;
+  }
+}
+
+// Legacy alias kept for call-site compatibility
+function playAudioChunk(b64Audio) {
+  scheduleAudioChunk(b64Audio);
+  return Promise.resolve();
+}
+
+/* ─── Microphone Capture ─────────────────────────────── */
+function micAudioProcess(e) {
+  if (!ws || ws.readyState !== WebSocket.OPEN) return;
+  const float32 = e.inputBuffer.getChannelData(0);
+  const int16 = new Int16Array(float32.length);
+  for (let i = 0; i < float32.length; i++) {
+    int16[i] = Math.max(-32768, Math.min(32767, float32[i] * 32768));
+  }
+  ws.send(int16.buffer);
+  if (!agentSpeaking) {
+    const levels = Array.from({length: BAR_COUNT}, (_, i) => {
+      const idx = Math.floor(i * float32.length / BAR_COUNT);
+      return Math.abs(float32[idx]);
+    });
+    animateWaveform(levels);
+  }
+}
+
+async function startMicrophone() {
+  mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  if (!audioCtx) audioCtx = new AudioContext({ sampleRate: SAMPLE_RATE });
+
+  const source = audioCtx.createMediaStreamSource(mediaStream);
+  mediaProcessor = audioCtx.createScriptProcessor(4096, 1, 1);
+  source.connect(mediaProcessor);
+  mediaProcessor.connect(audioCtx.destination);
+  mediaProcessor.onaudioprocess = micAudioProcess;
+
+  log('Microphone active', 'success');
+}
+
+function stopMicrophone() {
+  if (mediaProcessor) { mediaProcessor.disconnect(); mediaProcessor = null; }
+  if (mediaStream) { mediaStream.getTracks().forEach(t => t.stop()); mediaStream = null; }
+}
+
+/* ─── WebSocket ──────────────────────────────────────── */
+let agentTranscriptBuffer = '';
+let userTranscriptBuffer = '';
+let agentMsgEl = null;
+let userMsgEl = null;
+
+async function toggleCall() {
+  if (!isConnected) await startCall();
+  else               await endCall();
+}
+
+async function startCall() {
+  const btn = document.getElementById('callBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span>⏳</span> Connecting…';
+  setStatus('thinking', 'Connecting…');
+  log('Connecting to OpenAI Realtime API…');
+
+  try {
+    ws = new WebSocket(WS_URL);
+    ws.binaryType = 'arraybuffer';
+
+    ws.onopen = async () => {
+      isConnected = true;
+      log('WebSocket connected', 'success');
+      log('Session configured — GPT-4o Realtime + Pinecone tools', 'info');
+      setStatus('connected', 'Connected');
+      setCallBadge('live');
+      setQuickBtns(true);
+      btn.disabled = false;
+      btn.className = 'call-btn end';
+      btn.innerHTML = '<span>📵</span> End Call';
+      await startMicrophone();
+    };
+
+    ws.onmessage = async (event) => {
+      if (typeof event.data !== 'string') return;
+      handleServerEvent(JSON.parse(event.data));
+    };
+
+    ws.onclose = () => {
+      isConnected = false;
+      stopMicrophone();
+      setStatus('', 'Disconnected');
+      setCallBadge('idle');
+      setQuickBtns(false);
+      animateWaveform(null);
+      document.getElementById('avatarRing').classList.remove('speaking');
+      btn.disabled = false;
+      btn.className = 'call-btn start';
+      btn.innerHTML = '<span>📞</span> Start Call';
+      log('Call ended', 'warn');
+    };
+
+    ws.onerror = (e) => {
+      log('WebSocket error', 'error');
+      setStatus('error', 'Error');
+    };
+
+  } catch(e) {
+    log('Failed to start call: ' + e.message, 'error');
+    setStatus('error', 'Error');
+    btn.disabled = false;
+    btn.innerHTML = '<span>📞</span> Start Call';
+    btn.className = 'call-btn start';
+  }
+}
+
+async function endCall() {
+  if (ws) ws.close();
+}
+
+/* ─── Event Handler ──────────────────────────────────── */
+function handleServerEvent(event) {
+  const type = event.type;
+
+  switch(type) {
+
+    case 'session.created':
+      log('Session created: ' + event.session?.id, 'success');
+      break;
+
+    case 'session.updated':
+      log('Session configured with KE tools', 'success');
+      break;
+
+    // Agent audio streaming
+    case 'response.audio.delta':
+      agentSpeaking = true;
+      document.getElementById('avatarRing').classList.add('speaking');
+      scheduleAudioChunk(event.delta);
+      break;
+
+    case 'response.audio.done':
+      agentSpeaking = false;
+      // Reset scheduler so next response starts with a clean timeline
+      setTimeout(() => {
+        resetAudioScheduler();
+        animateWaveform(null);
+        document.getElementById('avatarRing').classList.remove('speaking');
+      }, 500); // small delay to let last chunk finish
+      break;
+
+    // Agent transcript
+    case 'response.audio_transcript.delta':
+      if (!agentMsgEl) {
+        agentTranscriptBuffer = '';
+        agentMsgEl = addMessage('agent', '…');
+      }
+      agentTranscriptBuffer += event.delta || '';
+      const bubble = agentMsgEl.querySelector('.message-bubble');
+      if (bubble) bubble.textContent = agentTranscriptBuffer;
+      document.getElementById('transcriptBody').scrollTop = 99999;
+      break;
+
+    case 'response.audio_transcript.done':
+      agentMsgEl = null;
+      agentTranscriptBuffer = '';
+      break;
+
+    // User transcript
+    case 'conversation.item.input_audio_transcription.completed':
+      const uText = event.transcript?.trim();
+      if (uText) {
+        addMessage('user', uText);
+        log('User: "' + uText.slice(0,50) + (uText.length>50?'…':'') + '"', 'info');
+      }
+      break;
+
+    // Tool calls
+    case 'tool_call_started':
+      log('🔍 Tool call: ' + event.tool, 'tool');
+      setStatus('thinking', 'Searching KB…');
+      showToolBadge(event.tool);
+      break;
+
+    case 'tool_call_completed':
+      removeToolBadge();
+      log('✅ KB returned ' + event.results_count + ' results', 'success');
+      setStatus('connected', 'Connected');
+      break;
+
+    case 'response.done':
+      if (event.response?.status === 'completed') {
+        log('Response completed', 'info');
+      }
+      break;
+
+    case 'barge_in':
+      // Server cancelled AI response due to user interruption
+      log('⚡ Interrupted — listening to new question…', 'warn');
+      agentSpeaking = false;
+      flushAudio();  // immediately stop all queued audio
+      animateWaveform(null);
+      document.getElementById('avatarRing').classList.remove('speaking');
+      break;
+
+    case 'input_audio_buffer.speech_started':
+      log('Speech detected…', 'info');
+      agentSpeaking = false;
+      // Also flush locally in case barge_in event is slightly delayed
+      flushAudio();
+      animateWaveform(null);
+      document.getElementById('avatarRing').classList.remove('speaking');
+      break;
+
+    case 'input_audio_buffer.speech_stopped':
+      log('Speech ended, processing…', 'info');
+      break;
+
+    case 'error':
+      log('Error: ' + (event.error?.message || JSON.stringify(event)), 'error');
+      break;
+  }
+}
+
+/* ─── Quick Messages ─────────────────────────────────── */
+function sendQuickMessage(text) {
+  if (!ws || ws.readyState !== WebSocket.OPEN) return;
+  addMessage('user', text);
+  log('Quick message sent', 'info');
+
+  const msg = {
+    type: 'conversation.item.create',
+    item: {
+      type: 'message',
+      role: 'user',
+      content: [{ type: 'input_text', text }],
+    },
+  };
+  ws.send(JSON.stringify(msg));
+  ws.send(JSON.stringify({ type: 'response.create' }));
+}
+</script>
+</body>
+</html>

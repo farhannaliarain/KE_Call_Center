@@ -1,0 +1,14 @@
+fastapi
+uvicorn
+websockets
+openai
+pinecone-client
+beautifulsoup4
+requests
+python-dotenv
+httpx
+lxml
+sentence-transformers
+torch
+numpy
+pinecone
